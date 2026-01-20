@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Electron Configuration Tool</title>
+    <style>
+        /* CSS STYLES - Keeping existing styles with modifications for 2D model */
+        
+        /* ... [All your existing CSS styles remain the same] ... */
+        
+        /* MODIFIED: 3D ATOMIC MODEL STYLES - CHANGED TO 2D */
+        .atom-container {
+            width: 100%;
+            height: 250px;
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .atom-3d {
+            width: 200px;
+            height: 200px;
+            position: relative;
+            /* REMOVED: transform-style: preserve-3d; */
+            /* REMOVED: animation: rotateAtom 20s infinite linear; */
+            /* Added for 2D: */
+            transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg);
+        }
+        
+        /* REMOVED: @keyframes rotateAtom animation */
+        
+        .nucleus {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 30px;
+            height: 30px;
+            background: radial-gradient(circle, #ff5722, #ff9800);
+            border-radius: 50%;
+            box-shadow: 0 0 20px rgba(255, 87, 34, 0.7);
+            z-index: 10;
+        }
+        
+        .electron-shell {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            border: 2px dashed rgba(0, 229, 255, 0.6); /* Made more visible */
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 1;
+        }
+        
+        .electron {
+            position: absolute;
+            width: 12px;
+            height: 12px;
+            background: radial-gradient(circle, #00e5ff, #0097a7);
+            border-radius: 50%;
+            box-shadow: 0 0 10px rgba(0, 229, 255, 0.8);
+            animation-timing-function: linear;
+            animation-iteration-count: infinite;
+            z-index: 2;
+        }
+        
+        .electron-count {
+            position: absolute;
+            bottom: -25px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #00e5ff;
+            font-size: 0.8rem;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 2px 8px;
+            border-radius: 10px;
+            z-index: 3;
+        }
+        
+        /* NEW: 2D-specific electron orbits */
+        @keyframes electronOrbit2D {
+            0% {
+                transform: translate(-50%, -50%) rotate(0deg) translateX(var(--orbit-radius)) rotate(0deg);
+            }
+            100% {
+                transform: translate(-50%, -50%) rotate(360deg) translateX(var(--orbit-radius)) rotate(-360deg);
+            }
+        }
+        
+        /* ... [Rest of your existing CSS remains the same] ... */
+        
+    </style>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>⚛ Electron Configuration Tool</h1>
+            <p class="subtitle">Complete element information with atomic mass, valence electrons, and interactive periodic table</p>
+        </header>
+        
+        <div class="main">
+            <!-- ... [Your existing HTML structure remains the same] ... -->
+            
+            <div class="results-section">
+                <!-- ... [Your existing HTML structure remains the same] ... -->
+                
+                <div class="element-info" id="elementInfo">
+                    <!-- ... [Your existing HTML structure remains the same] ... -->
+                    
+                    <div class="visualizations-container" id="visualizationsContainer" style="display: none;">
+                        <!-- ... [Your existing HTML structure remains the same] ... -->
+                        
+                        <!-- MODIFIED: 3D ATOMIC MODEL - NOW 2D -->
+                        <div class="visualization-box" style="grid-column: 1 / -1;">
+                            <div class="visualization-header">
+                                <i class="fas fa-atom"></i> 2D Atomic Structure Model (Static View)
+                            </div>
+                            <div class="atom-container" id="atomContainer">
+                                <div class="atom-3d" id="atom3D">
+                                    <!-- 2D model will be generated here -->
+                                </div>
+                            </div>
+                            <div class="model-controls">
+                                <!-- MODIFIED: Changed button text since rotation is already stopped -->
+                                <button class="control-btn" onclick="toggleRotation()" id="rotationBtn">
+                                    <i class="fas fa-play"></i> Start 3D Rotation
+                                </button>
+                                <button class="control-btn" onclick="resetView()">
+                                    <i class="fas fa-redo"></i> Reset View
+                                </button>
+                                <button class="control-btn" onclick="changeView('shells')">
+                                    <i class="fas fa-circle"></i> Show Shells
+                                </button>
+                                <button class="control-btn" onclick="changeView('electrons')">
+                                    <i class="fas fa-dot-circle"></i> Show Electrons
+                                </button>
+                            </div>
+                            <div class="model-info" id="modelInfo">
+                                Click an element to see its atomic structure
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <footer>
+            <p>Electron Configuration Tool • Complete Chemistry Reference</p>
+            <div class="legend">
+                <!-- ... [Your existing legend remains the same] ... -->
+            </div>
+        </footer>
+    </div>
+
+    <script>
+    // ... [Your existing JavaScript code remains the same until the create3DAtomicModel function] ...
+    
+    // MODIFIED: create3DAtomicModel function to create 2D model with moving electrons
+    function create3DAtomicModel(element, symbol) {
+        currentElementSymbol = symbol;
+        
+        // Parse electron configuration to determine shells
+        const config = element.config;
+        const shellData = {};
+        
+        // Extract shell information
+        const orbitalMatches = config.match(/(\d+[spdf])([¹²³⁴⁵⁶⁷⁸⁹⁰]*)/g);
+        
+        orbitalMatches.forEach(orbitalStr => {
+            const match = orbitalStr.match(/(\d+)([spdf])([¹²³⁴⁵⁶⁷⁸⁹⁰]*)/);
+            if (match) {
+                const [, level, type, electronStr] = match;
+                const electrons = electronStr ? 
+                    electronStr.split('').map(char => 
+                        '¹²³⁴⁵⁶⁷⁸⁹⁰'.indexOf(char) + 1
+                    ).reduce((a, b) => a + b, 0) : 0;
+                
+                if (!shellData[level]) {
+                    shellData[level] = { electrons: 0, orbitals: [] };
+                }
+                shellData[level].electrons += electrons;
+                shellData[level].orbitals.push({ type, electrons });
+            }
+        });
+        
+        // Create 2D model HTML (no 3D rotation)
+        let modelHTML = '<div class="nucleus"></div>';
+        const shellCount = Object.keys(shellData).length;
+        
+        // Create electron shells
+        Object.keys(shellData).forEach((shellLevel, index) => {
+            const shellRadius = 30 + (index * 35);
+            const shell = shellData[shellLevel];
+            
+            modelHTML += `
+                <div class="electron-shell" style="width: ${shellRadius * 2}px; height: ${shellRadius * 2}px;">
+                    <div class="electron-count">Shell ${shellLevel}: ${shell.electrons}e⁻</div>
+                </div>
+            `;
+            
+            // Create electrons for this shell
+            const electronCount = Math.min(shell.electrons, 8); // Limit for visualization
+            
+            for (let i = 0; i < electronCount; i++) {
+                const angle = (i / electronCount) * Math.PI * 2;
+                const x = Math.cos(angle) * shellRadius;
+                const y = Math.sin(angle) * shellRadius;
+                const animationDuration = 5 + (index * 2);
+                
+                modelHTML += `
+                    <div class="electron" style="
+                        top: calc(50% + ${y}px);
+                        left: calc(50% + ${x}px);
+                        --orbit-radius: ${shellRadius}px;
+                        animation: electronOrbit2D ${animationDuration}s linear infinite;
+                    "></div>
+                `;
+            }
+        });
+        
+        // Update model info
+        document.getElementById('modelInfo').innerHTML = `
+            ${element.name} (${symbol}) • Atomic Number: ${element.atomicNumber} • ${element.electrons} total electrons<br>
+            <small>Electrons move around shells in 2D orbits (no 3D rotation)</small>
+        `;
+        
+        // Initialize with rotation stopped (2D view)
+        isRotating = false;
+        const rotationBtn = document.getElementById('rotationBtn');
+        if (rotationBtn) {
+            rotationBtn.innerHTML = '<i class="fas fa-play"></i> Start 3D Rotation';
+        }
+        
+        return modelHTML;
+    }
+
+    // MODIFIED: 3D Model Controls for 2D/3D toggle
+    function toggleRotation() {
+        const atom3D = document.getElementById('atom3D');
+        const btn = document.getElementById('rotationBtn');
+        
+        if (isRotating) {
+            // Switch to 2D (stop rotation)
+            atom3D.style.animation = 'none';
+            atom3D.style.transform = 'rotateX(0deg) rotateY(0deg) rotateZ(0deg)';
+            btn.innerHTML = '<i class="fas fa-play"></i> Start 3D Rotation';
+            document.getElementById('modelInfo').innerHTML += '<br><small>2D View: Electrons orbit but atom doesn\'t rotate</small>';
+        } else {
+            // Switch to 3D (start rotation)
+            atom3D.style.animation = 'rotateAtom 20s infinite linear';
+            btn.innerHTML = '<i class="fas fa-pause"></i> Stop 3D Rotation';
+            document.getElementById('modelInfo').innerHTML += '<br><small>3D View: Full atomic rotation</small>';
+        }
+        
+        isRotating = !isRotating;
+    }
+
+    function resetView() {
+        const atom3D = document.getElementById('atom3D');
+        
+        if (isRotating) {
+            // Reset 3D rotation
+            atom3D.style.animation = 'rotateAtom 20s infinite linear';
+        } else {
+            // Reset to 2D (no rotation)
+            atom3D.style.animation = 'none';
+            atom3D.style.transform = 'rotateX(0deg) rotateY(0deg) rotateZ(0deg)';
+        }
+        
+        // Reset button text based on current state
+        const btn = document.getElementById('rotationBtn');
+        if (isRotating) {
+            btn.innerHTML = '<i class="fas fa-pause"></i> Stop 3D Rotation';
+        } else {
+            btn.innerHTML = '<i class="fas fa-play"></i> Start 3D Rotation';
+        }
+        
+        // Reset view to show both shells and electrons
+        changeView('electrons');
+    }
+
+    // ... [The rest of your existing JavaScript code remains the same] ...
+
+    // Add the rotateAtom keyframes back for when 3D rotation is enabled
+    const style = document.createElement('style');
+    style.innerHTML = `
+        @keyframes rotateAtom {
+            0% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+            100% { transform: rotateX(360deg) rotateY(360deg) rotateZ(360deg); }
+        }
+    `;
+    document.head.appendChild(style);
+
+    // Initialize when page loads
+    document.addEventListener('DOMContentLoaded', () => {
+        initPeriodicTable();
+        
+        document.getElementById('elementInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') searchElement();
+        });
+
+        // Initialize history display
+        updateHistoryDisplay();
+
+        // Start with an example
+        setTimeout(() => {
+            document.getElementById('elementInput').value = 'F'; // Changed to Fluorine for better 2D demo
+            searchElement();
+        }, 1000);
+    });
+    </script>
+</body>
+</html>
